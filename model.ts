@@ -63,3 +63,15 @@ export async function storage(next?:Data,previous?:Data){
  tx.onabort=()=>{db.close();no(Error())}
  })
 }
+
+// Interface preferences are separate from dictionary backups.
+export async function tourSeen(mark=false){
+ const db=await open()
+ return new Promise<boolean>((resolve,reject)=>{
+  const tx=db.transaction('library',mark?'readwrite':'readonly')
+  const store=tx.objectStore('library')
+  const request=mark?store.put(true,'tour-v1'):store.get('tour-v1')
+  tx.oncomplete=()=>{db.close();resolve(mark||request.result===true)}
+  tx.onabort=()=>{db.close();reject(tx.error)}
+ })
+}

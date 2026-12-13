@@ -2,6 +2,8 @@ import {useEffect,useState,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {House,BookOpen,Layers,ChartNoAxesColumn,Plus,Settings2,X,Search,ChevronRight,ChevronDown,ArrowDownToLine,ArrowUpFromLine,ArrowLeftRight,PenLine,Check,Hand,Shuffle,Clock3,BookMarked,RotateCcw} from 'lucide-react'
 import {type Word,type Data,status,norm,make,score,queue,parse,validate,storage,empty,day} from './model.ts'
+import {Guide} from './Guide'
+import {tourSeen} from './model.ts'
 import './style.css'
 
 const tabs=['Главная','Словарь','Обучение','Прогресс'],modes=['Вспомнить перевод','Вспомнить слово','Написать по памяти'],grades=['Не помню','С трудом вспомнил','Хорошо помню']
@@ -30,10 +32,10 @@ function App(){
  N(t);P((q[0]||pool[Math.floor(Math.random()*pool.length)])?.id||'');reset()
  }
  function go(i:number){T(i);J(null);reset();if(!i)choose(words);window.scrollTo(0,0)}
- function close(){S('');err('');dlg.current?.close()}
- function form(x?:Word){E(x);B(false);err('');S('edit');dlg.current?.showModal();setTimeout(()=>dlg.current?.querySelector('input')?.focus(),20)}
+ async function close(){if(sheet==='guide')await tourSeen(true).catch(()=>{});S('');err('');dlg.current?.close()}
+ function form(x?:Word){E(x);B(false);err('');S('edit');if(!dlg.current?.open)dlg.current?.showModal();setTimeout(()=>dlg.current?.querySelector('input')?.focus(),20)}
  useEffect(()=>{
- storage().then(d=>{set(d);choose(d.words);readySet(true)}).catch(()=>alert('Не удалось открыть хранилище. Проверьте доступ к данным сайта и обновите страницу.'))
+ Promise.all([storage(),tourSeen().catch(()=>true)]).then(([d,seen])=>{set(d);choose(d.words);readySet(true);if(!seen)S('guide')}).catch(()=>alert('Не удалось открыть хранилище. Проверьте доступ к данным сайта и обновите страницу.'))
  if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>off(true)).catch(()=>off(false))
  const tick=setInterval(()=>N(Date.now()),15000)
  function resize(){document.documentElement.style.setProperty('--vh',(visualViewport?.height||innerHeight)+'px')}
@@ -45,7 +47,7 @@ function App(){
  document.addEventListener('visibilitychange',resume);return ()=>document.removeEventListener('visibilitychange',resume)
  },[words,tab,sheet])
  useEffect(()=>{if(toast){const t=setTimeout(()=>msg(''),2200);return ()=>clearTimeout(t)}},[toast])
- useEffect(()=>{if(sheet&&!dlg.current?.open)dlg.current?.showModal()},[sheet])
+ useEffect(()=>{if(sheet&&!dlg.current?.open)dlg.current?.showModal();dlg.current?.scrollTo(0,0)},[sheet])
  async function save(d:Data,done:()=>void){
  if(saving.current)return
  saving.current=true;lock(true)
@@ -125,8 +127,9 @@ function App(){
  <nav>{[House,BookOpen,Layers,ChartNoAxesColumn].map((Icon,i)=><button key={i} className={tab===i?'active':''} onClick={()=>go(i)}><Icon size={23}/>{tabs[i]}</button>)}</nav>
  {toast&&<aside>{toast}</aside>}
  <dialog ref={dlg} onCancel={close} onClick={e=>{if(e.target===dlg.current)close()}}>
- <article><header><b>{sheet==='settings'?'Данные и настройки':edit?'Редактирование':'Добавить слово'}</b><button className="round" onClick={close} aria-label="Закрыть"><X size={20}/></button></header>
+ <article>{sheet==='guide'||sheet==='install'?<Guide hasWords={!!words.length} installOnly={sheet==='install'} exit={()=>sheet==='install'?S('settings'):close()} finish={async()=>{await close();go(0);if(!words.length)form()}}/>:<><header><b>{sheet==='settings'?'Данные и настройки':edit?'Редактирование':'Добавить слово'}</b><button className="round" onClick={close} aria-label="Закрыть"><X size={20}/></button></header>
  {sheet==='settings'?<>
+ <div className="panel"><button className="entry" onClick={()=>S('guide')}><BookOpen/>Как пользоваться SLX</button><button className="entry" onClick={()=>S('install')}><House/>Установка на iPhone</button></div>
  <p>{offline?'Готово к работе без интернета':'Офлайн-копия пока не готова'}</p>
  <div className="panel"><button className="entry" onClick={download}><ArrowDownToLine/>Экспорт в JSON</button><button className="entry" onClick={()=>file.current?.click()}><ArrowUpFromLine/>Импорт из JSON</button></div>
  <input hidden ref={file} type="file" accept=".json,application/json" onChange={e=>{const f=e.target.files?.[0];if(f)restore(f);e.target.value=''}}/>
@@ -143,7 +146,7 @@ function App(){
  {error&&<p role="alert">{error}</p>}
  <button className="primary" disabled={busy}>{bulk?'Добавить список':'Сохранить'}</button>
  {edit&&<button type="button" className="danger" onClick={remove}>Удалить слово</button>}</form></>}
- {sheet==='settings'&&error&&<p role="alert">{error}</p>}</article></dialog></>
+ {sheet==='settings'&&error&&<p role="alert">{error}</p>}</>}</article></dialog></>
 }
 function History({data}:{data:Data}){
  const [limit,L]=useState(20)
