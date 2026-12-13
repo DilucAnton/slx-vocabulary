@@ -40,19 +40,19 @@ export function Guide({hasWords,installOnly,exit,finish}:Props){
   {install?<Installation hasWords={hasWords} back={()=>installOnly?exit():show(false)}/>:<>
    <div className="slides" key={step}>
     {step===0?<><div className="preview paper">
-      <small><BookOpen size={16}/>Из книги</small>
+      <small><BookOpen size={16}/>Пример</small>
       <i>“It is a truth universally <u>acknowledged</u>…”</i>
       <span>acknowledged <ArrowRight size={16}/> признанный</span>
     </div>
-    <h2>Слова из ваших книг</h2>
-    <p>Введите английское слово и свой перевод. Можно сохранить цитату, название книги и заметку. Для нескольких слов выберите «Списком».</p></>:step===1?<><button className="preview demo" onClick={()=>reveal(!flip)} aria-pressed={flip}>
+    <h2>Ваш словарь</h2>
+    <p>Введите английское слово и свой перевод. Можно сохранить пример и заметку. Для нескольких слов выберите «Списком».</p></>:step===1?<><button className="preview demo" onClick={()=>reveal(!flip)} aria-pressed={flip}>
      <small>Пример карточки</small><strong>to glance</strong>
      {flip?<span>бросить взгляд</span>:<small><Hand size={17}/>Коснитесь для проверки</small>}
     </button>
-    <h2>Сначала вспомните</h2><p>Коснитесь карточки, чтобы увидеть перевод. Оцените, как легко вы его вспомнили. Забытое слово вернется через 10 минут, знакомое увидите позже.</p></>:<>
+    <h2>Сначала вспомните</h2><p>Коснитесь карточки, чтобы увидеть перевод. Оцените, как легко вы его вспомнили. Забытое слово вернется через 5–30 минут, знакомое увидите позже.</p></>:<>
     <div className="preview lessons"><span><BookOpen/>Слово → перевод</span><span><Layers/>Перевод → слово</span><span><PenLine/>Письмо по памяти</span></div>
     <h2>Выберите тренировку</h2>
-    <p>В «Обучении» выберите режим и книгу. В «Прогрессе» смотрите историю ответов.</p>
+    <p>В «Обучении» выберите режим, группу слов и число карточек. В «Прогрессе» смотрите историю ответов.</p>
     <p>Словарь хранится на этом устройстве. Для резервной копии выберите «Экспорт в JSON» в настройках.</p></>}
    </div>
    <div className="dots" aria-label={`Шаг ${step+1} из 3`}>{[0,1,2].map(n=><span key={n} className={n===step?'current':''}/>)}</div>
