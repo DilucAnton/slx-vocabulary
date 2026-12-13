@@ -1,25 +1,9 @@
 import {useRef,useState} from 'react'
-import {Star,Volume2,RefreshCw,Trash2} from 'lucide-react'
+import {Star,RefreshCw,Trash2} from 'lucide-react'
 import type {Word} from './model'
 
 export function Favorite({word,toggle}:{word:Word,toggle:(word:Word)=>void}){
  return <button className="icon" aria-label={word.favorite?'Убрать из избранного':'В избранное'} aria-pressed={!!word.favorite} onClick={()=>toggle(word)}><Star size={20} fill={word.favorite?'currentColor':'none'}/></button>
-}
-export function Voice({word,notify}:{word:Word,notify:(s:string)=>void}){
- function speak(){
-  const fail=()=>notify('Английский голос недоступен на устройстве')
-  try{
-   const speech=window.speechSynthesis
-   const voice=speech.getVoices().filter(v=>v.localService&&/^en[-_]/i.test(v.lang)).sort((a,b)=>Number(b.lang==='en-US')-Number(a.lang==='en-US'))[0]
-   if(!voice&&speech.getVoices().length)return fail()
-   const u=new SpeechSynthesisUtterance(word.en)
-   if(voice)u.voice=voice
-   u.lang=voice?.lang||'en-US';u.rate=.88
-   u.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))fail()}
-   speech.cancel();speech.speak(u)
-  }catch{fail()}
- }
- return <button className="icon" aria-label="Произнести слово" onClick={speak}><Volume2 size={21}/></button>
 }
 export function Row({word,toggle,remove,edit}:{word:Word,toggle:(w:Word)=>void,remove:()=>void,edit:()=>void}){
  const [open,setOpen]=useState(false),start=useRef([0,0]),swiped=useRef(false)

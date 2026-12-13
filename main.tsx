@@ -3,7 +3,7 @@ import {createRoot} from 'react-dom/client'
 import {House,BookOpen,Layers,ChartNoAxesColumn,Plus,Settings2,X,Search,Star,ArrowDownWideNarrow,ChevronDown,ArrowDownToLine,ArrowUpFromLine,ArrowLeftRight,PenLine,Check,Hand,Shuffle,Clock3,RotateCcw} from 'lucide-react'
 import {type Word,type Data,status,norm,make,score,queue,parse,validate,storage,empty,day} from './model.ts'
 import {Guide} from './Guide'
-import {Favorite,Row,Voice,Update} from './Controls'
+import {Favorite,Row,Update} from './Controls'
 import {tourSeen,reminder,difficulty,groups,belongs,order,rollback} from './model.ts'
 import './style.css'
 
@@ -119,7 +119,6 @@ function App(){
  <section key={w.id+':'+w.reviews} className="card study">
  <div className="top"><span>{session?count-session.length+1+' / '+count:w.due>now?'Дополнительно':status(w)}</span>
  <div className="tools">
- {(m===0||shown)&&<Voice word={w} notify={msg}/>}
  <Favorite word={w} toggle={toggle}/><button className="icon" aria-label="Изменить слово" onClick={()=>form(w)}><PenLine size={19}/></button>
  </div></div>
  <div className="center"><h2 lang={m?'ru':'en'}>{m?w.ru:w.en}</h2>
@@ -158,7 +157,7 @@ function App(){
  <article>{sheet==='guide'||sheet==='install'?<Guide hasWords={!!words.length} installOnly={sheet==='install'} exit={()=>sheet==='install'?S('settings'):close()} finish={async()=>{await close();go(0);if(!words.length)form()}}/>:<><header><b>{sheet==='settings'?'Данные и настройки':edit?'Редактирование':'Добавить слово'}</b><button className="round" onClick={close} aria-label="Закрыть"><X size={20}/></button></header>
  {sheet==='settings'?<>
  <div className="panel"><button className="entry" onClick={()=>S('guide')}><BookOpen/>Как пользоваться SLX</button><button className="entry" onClick={()=>S('install')}><House/>Установка на iPhone</button></div>
- <div className="panel"><div className="version">SLX Vocabulary · 1.1</div><Update/></div><p>{offline?'Готово к работе без интернета':'Офлайн-копия пока не готова'}</p>
+ <div className="panel"><div className="version">SLX Vocabulary · 1.1.1</div><Update/></div><p>{offline?'Готово к работе без интернета':'Офлайн-копия пока не готова'}</p>
  <div className="panel"><button className="entry" onClick={download}><ArrowDownToLine/>Экспорт в JSON</button><button className="entry" onClick={()=>file.current?.click()}><ArrowUpFromLine/>Импорт из JSON</button></div>
  <input hidden ref={file} type="file" accept=".json,application/json" onChange={e=>{const f=e.target.files?.[0];if(f)restore(f);e.target.value=''}}/>
  <p>Слова и история хранятся только в этом приложении на устройстве. Сохраняйте копию в «Файлы» перед переустановкой или очисткой данных.</p>
