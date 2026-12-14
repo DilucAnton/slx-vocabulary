@@ -99,3 +99,21 @@ globalThis.fetch=async()=>new Response(null,{status:429})
 await assert.rejects(askWord(),/Лимит/)
 globalThis.fetch=real
 console.log('AI consent, privacy, backup, undo, origin and quota passed')
+import {another,showAfterGrade} from './context.ts'
+for(const mode of ['auto','ask','manual']){
+ assert.deepEqual([0,1,2].map(g=>showAfterGrade(g,mode)),[mode!=='manual',mode!=='manual',false])
+}
+const variant={...lesson,meaning:'новый смысл',example:'A different example',memory:'другой образ'}
+let requests=0
+const copy={...w,lesson}
+const generate=()=>another(copy,new AbortController().signal)
+globalThis.fetch=async()=>Response.json(++requests===1?lesson:variant)
+assert.deepEqual(await generate(),variant)
+assert.equal(requests,2)
+globalThis.fetch=async()=>Response.json({...variant,memory:lesson.memory+'!'})
+await assert.rejects(generate(),/повторил/)
+globalThis.fetch=async()=>new Response(null,{status:429})
+await assert.rejects(generate(),/Лимит/)
+assert.deepEqual((await storage()).words[0].lesson,lesson)
+globalThis.fetch=real
+console.log('Hard and missed grades, manual mode, alternative and fallback passed')

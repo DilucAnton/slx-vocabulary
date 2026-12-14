@@ -151,3 +151,4 @@ dialog:has(.lesson){max-height:calc(var(--vh,100dvh) - env(safe-area-inset-top) 
 .lesson>button{min-height:44px}
 .entry[role=switch] span{margin-left:auto;color:#aaa}
 .entry[aria-checked=true] span{color:white}
+.lesson .alternate{min-height:48px;border-radius:16px;background:#242427;font-size:16px;font-weight:500}.lesson .alternate:disabled{color:#bbbcc2}.entry[role=switch]{text-align:left}

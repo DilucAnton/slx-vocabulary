@@ -18,3 +18,18 @@ export async function explain({en,ru}:{en:string,ru:string},signal:AbortSignal){
  if(!validLesson(lesson))throw Error('Не удалось получить полный разбор.')
  return lesson
 }
+
+export function showAfterGrade(grade:number,mode:'ask'|'auto'|'manual'){
+ return mode!=='manual'&&(grade===0||grade===1)
+}
+
+const comparable=(s:string)=>s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')
+export async function another(word:{en:string,ru:string,lesson?:Lesson},signal:AbortSignal){
+ const old=word.lesson
+ for(let i=0;i<2;i++){
+  signal.throwIfAborted()
+  const next=await explain(word,signal)
+  if(!old||(['meaning','example','memory'] as const).every(k=>comparable(old[k])!==comparable(next[k])))return next
+ }
+ throw Error('ИИ повторил предыдущий вариант. Попробуйте позже.')
+}

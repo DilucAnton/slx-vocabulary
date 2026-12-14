@@ -1,6 +1,7 @@
 import {useEffect,useState,useRef,useMemo} from 'react'
 import {createRoot} from 'react-dom/client'
 import {aiMode,type AiMode} from './model.ts'
+import {showAfterGrade} from './context.ts'
 import {LessonView,privacy} from './LessonView'
 import {Info,House,BookOpen,Layers,ChartNoAxesColumn,Plus,Settings2,X,Search,Star,ArrowDownWideNarrow,ChevronDown,ArrowDownToLine,ArrowUpFromLine,ArrowLeftRight,PenLine,Check,Hand,Shuffle,Clock3,RotateCcw} from 'lucide-react'
 import {type Word,type Data,status,norm,make,score,queue,parse,validate,storage,empty,day} from './model.ts'
@@ -69,9 +70,9 @@ function App(){
  useEffect(()=>{if(toast){const t=setTimeout(()=>msg(''),2200);return ()=>clearTimeout(t)}},[toast])
  useEffect(()=>{if(sheet&&!dlg.current?.open)dlg.current?.showModal();dlg.current?.scrollTo(0,0)},[sheet])
  async function save(d:Data,done:()=>void){
- if(saving.current)return
+ if(saving.current)return false
  saving.current=true;lock(true)
- try{await storage(d,data);set(d);done()}catch{alert('Не удалось сохранить. Проверьте свободное место и обновите страницу, если словарь открыт в другой вкладке.')}
+ try{await storage(d,data);set(d);done();return true}catch{alert('Не удалось сохранить. Проверьте свободное место и обновите страницу, если словарь открыт в другой вкладке.');return false}
  finally{saving.current=false;lock(false)}
  }
  function submit(f:FormData){
@@ -99,7 +100,7 @@ function App(){
  }
  function rate(grade:number){
  const time=Date.now(),ws=words.map(x=>x===w?score(x,grade,time):x)
- save({...data,words:ws,history:[...history,{time,grade,mode:m,id:w.id}]},()=>{remember({word:w,session,answer});choose(ws,w.id);if(session)J(session.slice(1));if(!grade&&ai!=="manual")showLesson(w.id,true);window.scrollTo(0,0)})
+ save({...data,words:ws,history:[...history,{time,grade,mode:m,id:w.id}]},()=>{remember({word:w,session,answer});choose(ws,w.id);if(session)J(session.slice(1));if(showAfterGrade(grade,ai))showLesson(w.id,true);window.scrollTo(0,0)})
  }
  function download(){
  const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'})),a=document.createElement('a')
@@ -164,10 +165,10 @@ function App(){
  <article>{sheet==='guide'||sheet==='install'?<Guide hasWords={!!words.length} installOnly={sheet==='install'} exit={()=>sheet==='install'?S('settings'):close()} finish={async()=>{await close();go(0);if(!words.length)form()}}/>:<><header><b>{focus?'Разбор слова':sheet==='settings'?'Данные и настройки':edit?'Редактирование':'Добавить слово'}</b><button className="round" onClick={close} aria-label="Закрыть"><X size={20}/></button></header>
  {focus?<LessonView word={focus} miss={target.miss} close={close} mode={ai} select={selectAi}
  save={lesson=>save({...data,words:words.map(x=>x===focus?{...x,lesson}:x)},()=>{})}/>:sheet==='settings'?<>
- <div className="panel"><button className="entry" role="switch" aria-checked={ai==='auto'} onClick={()=>selectAi(ai==='auto'?'manual':'auto')}><Info/>Разбор после «Не помню» <span>{ai==='auto'?'Вкл':'Выкл'}</span></button></div>
+ <div className="panel"><button className="entry" role="switch" aria-checked={ai==='auto'} onClick={()=>selectAi(ai==='auto'?'manual':'auto')}><Info/>Разбор после «Не помню» и «С трудом» <span>{ai==='auto'?'Вкл':'Выкл'}</span></button></div>
  <p>{privacy} Нажмите ⓘ на карточке для ручного разбора.</p>
  <div className="panel"><button className="entry" onClick={()=>S('guide')}><BookOpen/>Как пользоваться SLX</button><button className="entry" onClick={()=>S('install')}><House/>Установка на iPhone</button></div>
- <div className="panel"><div className="version">SLX Vocabulary · 1.2</div><Update/></div><p>{offline?'Готово к работе без интернета':'Офлайн-копия пока не готова'}</p>
+ <div className="panel"><div className="version">SLX Vocabulary · 1.2.1</div><Update/></div><p>{offline?'Готово к работе без интернета':'Офлайн-копия пока не готова'}</p>
  <div className="panel"><button className="entry" onClick={download}><ArrowDownToLine/>Экспорт в JSON</button><button className="entry" onClick={()=>file.current?.click()}><ArrowUpFromLine/>Импорт из JSON</button></div>
  <input hidden ref={file} type="file" accept=".json,application/json" onChange={e=>{const f=e.target.files?.[0];if(f)restore(f);e.target.value=''}}/>
  <p>Слова и история хранятся только в этом приложении на устройстве. Сохраняйте копию в «Файлы» перед переустановкой или очисткой данных.</p>
