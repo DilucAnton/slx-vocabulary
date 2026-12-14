@@ -1,5 +1,6 @@
+import {validLesson,type Lesson} from './context.ts'
 export type Fields={en:string,ru:string,book:string,note:string,example:string}
-export type Word=Fields & {id:string,created:number,due:number,interval:number,ease:number,streak:number,reviews:number,stage?:number,favorite?:boolean}
+export type Word=Fields & {id:string,created:number,due:number,interval:number,ease:number,streak:number,reviews:number,stage?:number,favorite?:boolean,lesson?:Lesson}
 export type EventRow={id:string,time:number,mode:number,grade:number}
 export type Data={version:1,words:Word[],history:EventRow[]}
 export const empty:Data={version:1,words:[],history:[]}
@@ -17,6 +18,7 @@ export const steps=[
  [30*minute,14*day,60*day]
 ]
 function stage(w:Word){
+ if(w.lesson!==undefined&&!validLesson(w.lesson))throw Error()
  if(w.stage!==undefined)return w.stage
  // Infer the nearest step for 1.0 cards without rewriting their schedule.
  return [1,3,6,14,30].filter(n=>w.interval>=n).length
@@ -52,7 +54,7 @@ export function order(by:number,hard:(w:Word)=>number){
 }
 export function rollback(d:Data,previous:Word):Data{
  if(d.history.at(-1)?.id!==previous.id)throw Error('Stale answer')
- const words=d.words.map(w=>w.id===previous.id?{...previous,en:w.en,ru:w.ru,example:w.example,note:w.note,favorite:w.favorite}:w)
+ const words=d.words.map(w=>w.id===previous.id?{...previous,en:w.en,ru:w.ru,example:w.example,note:w.note,favorite:w.favorite,lesson:w.lesson}:w)
  return {...d,words,history:d.history.slice(0,-1)}
 }
 export function queue(words:Word[],now=Date.now()){
@@ -77,6 +79,7 @@ export function validate(data:Data){
  if(data?.version!==1||!Array.isArray(data.words)||!Array.isArray(data.history))throw Error()
  for(const w of data.words){
  if(![w.en,w.ru,w.book,w.example,w.note,w.id].every(x=>typeof x==='string')||!norm(w.en)||!norm(w.ru)||!w.id||ids.has(w.id)||names.has(norm(w.en))||![w.created,w.due,w.reviews,w.streak,w.interval].every(uint)||!Number.isFinite(w.ease)||w.ease<1.3||w.ease>2.5)throw Error()
+ if(w.lesson!==undefined&&!validLesson(w.lesson))throw Error()
  if(w.stage!==undefined&&(!uint(w.stage)||w.stage>5))throw Error()
  if(w.favorite!==undefined&&typeof w.favorite!=='boolean')throw Error()
  ids.add(w.id);names.add(norm(w.en))
@@ -121,6 +124,18 @@ export async function reminder(next?:number){
   let due=0
   r.onsuccess=()=>{due=next??r.result??(Date.now()+30*day);if(due!==r.result)store.put(due,'backup-due')}
   tx.oncomplete=()=>{db.close();resolve(due)}
+  tx.onabort=()=>{db.close();reject(tx.error)}
+ })
+}
+
+export type AiMode='ask'|'auto'|'manual'
+export async function aiMode(next?:AiMode){
+ const db=await open()
+ return new Promise<AiMode>((resolve,reject)=>{
+  const tx=db.transaction('library',next?'readwrite':'readonly'),store=tx.objectStore('library')
+  if(next)store.put(next,'ai-mode-v1')
+  const r=store.get('ai-mode-v1')
+  tx.oncomplete=()=>{db.close();resolve(r.result==='auto'||r.result==='manual'?r.result:'ask')}
   tx.onabort=()=>{db.close();reject(tx.error)}
  })
 }

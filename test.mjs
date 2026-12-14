@@ -72,3 +72,30 @@ await reminder(t)
 assert.equal(await reminder(),t)
 assert.deepEqual(await storage(),backup)
 console.log('Version 1.0 import, stages, filters, favorites, undo and reminder passed')
+import {aiMode} from './model.ts'
+import {explain} from './context.ts'
+import worker from './worker/context.mjs'
+const lesson={meaning:'смысл',example:'An example',translation:'пример',memory:'образ',contrast:'сравнение'}
+assert.equal(await aiMode(),'ask')
+await aiMode('auto')
+const cached={...d,words:[{...fail,lesson},x]}
+await storage(validate(JSON.parse(JSON.stringify(cached))))
+assert.equal(await aiMode(),'auto')
+assert.deepEqual(rollback(await storage(),w).words[0].lesson,lesson)
+assert.throws(()=>validate({...d,words:[{...fail,lesson:{}}]}))
+await aiMode('manual')
+assert.deepEqual(await storage(),cached)
+const real=globalThis.fetch
+let origin='https://dilucanton.github.io'
+globalThis.fetch=async (url,options)=>{
+ assert.deepEqual(JSON.parse(options.body),{en:w.en,ru:w.ru})
+ return worker.fetch(new Request(url,{...options,headers:{...options.headers,Origin:origin,'Content-Length':String(Buffer.byteLength(options.body))}}),{AI:{run:async()=>({response:JSON.stringify(lesson)})}})
+}
+const askWord=()=>explain({...w,note:'private'},new AbortController().signal)
+assert.deepEqual(await askWord(),lesson)
+origin='https://example.org'
+await assert.rejects(askWord())
+globalThis.fetch=async()=>new Response(null,{status:429})
+await assert.rejects(askWord(),/Лимит/)
+globalThis.fetch=real
+console.log('AI consent, privacy, backup, undo, origin and quota passed')

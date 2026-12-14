@@ -1,6 +1,8 @@
 import {useEffect,useState,useRef,useMemo} from 'react'
 import {createRoot} from 'react-dom/client'
-import {House,BookOpen,Layers,ChartNoAxesColumn,Plus,Settings2,X,Search,Star,ArrowDownWideNarrow,ChevronDown,ArrowDownToLine,ArrowUpFromLine,ArrowLeftRight,PenLine,Check,Hand,Shuffle,Clock3,RotateCcw} from 'lucide-react'
+import {aiMode,type AiMode} from './model.ts'
+import {LessonView,privacy} from './LessonView'
+import {Info,House,BookOpen,Layers,ChartNoAxesColumn,Plus,Settings2,X,Search,Star,ArrowDownWideNarrow,ChevronDown,ArrowDownToLine,ArrowUpFromLine,ArrowLeftRight,PenLine,Check,Hand,Shuffle,Clock3,RotateCcw} from 'lucide-react'
 import {type Word,type Data,status,norm,make,score,queue,parse,validate,storage,empty,day} from './model.ts'
 import {Guide} from './Guide'
 import {Favorite,Row,Update} from './Controls'
@@ -25,6 +27,10 @@ function App(){
  const [last,remember]=useState<{word:Word,session:string[]|null,answer:string}|null>(null)
  const [backup,setBackup]=useState(Infinity)
  const {words,history}=data
+ const [ai,setAi]=useState<AiMode>('ask'),[target,setTarget]=useState({id:'',miss:false})
+ const focus=sheet==='lesson'?words.find(x=>x.id===target.id):undefined
+ function selectAi(value:AiMode){setAi(value);void aiMode(value).catch(()=>alert('Не удалось сохранить выбор для следующего запуска.'))}
+ function showLesson(id:string,miss=false){setTarget({id,miss});S('lesson')}
  const hard=useMemo(()=>difficulty(history),[history])
  const sets=useMemo(()=>groups.map((_,i)=>words.filter(w=>belongs(w,i,hard))),[words,hard])
  const due=queue(words,now),train=sets[source],amount=Math.min(size||train.length,train.length)
@@ -49,7 +55,7 @@ function App(){
  function form(x?:Word){E(x);B(false);err('');S('edit');if(!dlg.current?.open)dlg.current?.showModal();setTimeout(()=>dlg.current?.querySelector('input')?.focus(),20)}
  useEffect(()=>{
  reminder().then(setBackup).catch(()=>{})
- Promise.all([storage(),tourSeen().catch(()=>true)]).then(([d,seen])=>{set(d);choose(d.words);readySet(true);if(!seen)S('guide')}).catch(()=>alert('Не удалось открыть хранилище. Проверьте доступ к данным сайта и обновите страницу.'))
+ Promise.all([storage(),tourSeen().catch(()=>true),aiMode().catch(()=>"ask" as const)]).then(([d,seen,pref])=>{setAi(pref);set(d);choose(d.words);readySet(true);if(!seen)S('guide')}).catch(()=>alert('Не удалось открыть хранилище. Проверьте доступ к данным сайта и обновите страницу.'))
  if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>off(true)).catch(()=>off(false))
  const tick=setInterval(()=>N(Date.now()),15000)
  function resize(){document.documentElement.style.setProperty('--vh',(visualViewport?.height||innerHeight)+'px')}
@@ -80,7 +86,7 @@ function App(){
  }else{
  if(!fields.en||!fields.ru)return err('Заполните слово и перевод')
  if(words.some(x=>x.id!==edit?.id&&norm(x.en)===norm(fields.en)))return err('Это слово уже есть в словаре')
- ws=edit?words.map(x=>x.id===edit.id?{...x,...fields}:x):[...words,make(fields)]
+ ws=edit?words.map(x=>x.id===edit.id?{...x,...fields,lesson:x.en===fields.en&&x.ru===fields.ru?x.lesson:undefined}:x):[...words,make(fields)]
  }
  save({...data,words:ws},()=>{close();msg(message);if(!edit){choose(ws);F(0);Q('')}})
  }
@@ -93,7 +99,7 @@ function App(){
  }
  function rate(grade:number){
  const time=Date.now(),ws=words.map(x=>x===w?score(x,grade,time):x)
- save({...data,words:ws,history:[...history,{time,grade,mode:m,id:w.id}]},()=>{remember({word:w,session,answer});choose(ws,w.id);if(session)J(session.slice(1));window.scrollTo(0,0)})
+ save({...data,words:ws,history:[...history,{time,grade,mode:m,id:w.id}]},()=>{remember({word:w,session,answer});choose(ws,w.id);if(session)J(session.slice(1));if(!grade&&ai!=="manual")showLesson(w.id,true);window.scrollTo(0,0)})
  }
  function download(){
  const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'})),a=document.createElement('a')
@@ -119,6 +125,7 @@ function App(){
  <section key={w.id+':'+w.reviews} className="card study">
  <div className="top"><span>{session?count-session.length+1+' / '+count:w.due>now?'Дополнительно':status(w)}</span>
  <div className="tools">
+ <button className="icon" aria-label="Разбор слова" onClick={()=>showLesson(w.id)}><Info size={20}/></button>
  <Favorite word={w} toggle={toggle}/><button className="icon" aria-label="Изменить слово" onClick={()=>form(w)}><PenLine size={19}/></button>
  </div></div>
  <div className="center"><h2 lang={m?'ru':'en'}>{m?w.ru:w.en}</h2>
@@ -154,10 +161,13 @@ function App(){
  <nav>{[House,BookOpen,Layers,ChartNoAxesColumn].map((Icon,i)=><button key={i} className={tab===i?'active':''} onClick={()=>go(i)}><Icon size={23}/>{tabs[i]}</button>)}</nav>
  {toast&&<aside>{toast}</aside>}
  <dialog ref={dlg} onCancel={close} onClick={e=>{if(e.target===dlg.current)close()}}>
- <article>{sheet==='guide'||sheet==='install'?<Guide hasWords={!!words.length} installOnly={sheet==='install'} exit={()=>sheet==='install'?S('settings'):close()} finish={async()=>{await close();go(0);if(!words.length)form()}}/>:<><header><b>{sheet==='settings'?'Данные и настройки':edit?'Редактирование':'Добавить слово'}</b><button className="round" onClick={close} aria-label="Закрыть"><X size={20}/></button></header>
- {sheet==='settings'?<>
+ <article>{sheet==='guide'||sheet==='install'?<Guide hasWords={!!words.length} installOnly={sheet==='install'} exit={()=>sheet==='install'?S('settings'):close()} finish={async()=>{await close();go(0);if(!words.length)form()}}/>:<><header><b>{focus?'Разбор слова':sheet==='settings'?'Данные и настройки':edit?'Редактирование':'Добавить слово'}</b><button className="round" onClick={close} aria-label="Закрыть"><X size={20}/></button></header>
+ {focus?<LessonView word={focus} miss={target.miss} close={close} mode={ai} select={selectAi}
+ save={lesson=>save({...data,words:words.map(x=>x===focus?{...x,lesson}:x)},()=>{})}/>:sheet==='settings'?<>
+ <div className="panel"><button className="entry" role="switch" aria-checked={ai==='auto'} onClick={()=>selectAi(ai==='auto'?'manual':'auto')}><Info/>Разбор после «Не помню» <span>{ai==='auto'?'Вкл':'Выкл'}</span></button></div>
+ <p>{privacy} Нажмите ⓘ на карточке для ручного разбора.</p>
  <div className="panel"><button className="entry" onClick={()=>S('guide')}><BookOpen/>Как пользоваться SLX</button><button className="entry" onClick={()=>S('install')}><House/>Установка на iPhone</button></div>
- <div className="panel"><div className="version">SLX Vocabulary · 1.1.1</div><Update/></div><p>{offline?'Готово к работе без интернета':'Офлайн-копия пока не готова'}</p>
+ <div className="panel"><div className="version">SLX Vocabulary · 1.2</div><Update/></div><p>{offline?'Готово к работе без интернета':'Офлайн-копия пока не готова'}</p>
  <div className="panel"><button className="entry" onClick={download}><ArrowDownToLine/>Экспорт в JSON</button><button className="entry" onClick={()=>file.current?.click()}><ArrowUpFromLine/>Импорт из JSON</button></div>
  <input hidden ref={file} type="file" accept=".json,application/json" onChange={e=>{const f=e.target.files?.[0];if(f)restore(f);e.target.value=''}}/>
  <p>Слова и история хранятся только в этом приложении на устройстве. Сохраняйте копию в «Файлы» перед переустановкой или очисткой данных.</p>

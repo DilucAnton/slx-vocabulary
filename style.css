@@ -140,3 +140,14 @@ dialog:has(.guide){max-height:calc(var(--vh,100dvh) - env(safe-area-inset-top) -
 .reminder{background:#1b1b1e;border-radius:15px;justify-content:space-between;padding-left:12px;font-size:14px}
 @media(max-width:360px){.actions .quick,.undo{font-size:13px;gap:4px}.study .top{font-size:11px}.actions{gap:4px}.search input{padding-left:4px}.search input::placeholder{font-size:14px}.segments button{font-size:12px}.training{font-size:15px}}
 @media(prefers-reduced-motion:reduce){.slide,.grades button{transition:none}}
+
+dialog:has(.lesson){max-height:calc(var(--vh,100dvh) - env(safe-area-inset-top) - 10px)}
+.lesson{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;line-height:1.45;overflow-wrap:anywhere}
+.lesson h2{font:normal 36px/1.12 Georgia,serif;margin:0 0 6px}
+.lesson p{color:#bbbcc2;margin:4px 0 0;font-size:16px;line-height:1.45}
+.lesson small{display:block;color:#a6a6af;margin-bottom:4px;font-size:14px}
+.lesson .sample{padding:16px;background:#202023;border-radius:16px;font-size:18px}
+.lesson footer{position:sticky;bottom:0;background:#111113;padding:8px 0 max(8px,env(safe-area-inset-bottom))}
+.lesson>button{min-height:44px}
+.entry[role=switch] span{margin-left:auto;color:#aaa}
+.entry[aria-checked=true] span{color:white}
