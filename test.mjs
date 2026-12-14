@@ -138,3 +138,19 @@ assert.match(house.example,/was evident/)
 assert.notEqual((await another({...assetWord,lesson:house},new AbortController().signal)).example,house.example)
 globalThis.fetch=real
 console.log('Selection, context, translation, automatic defaults and manual preference passed')
+import {enter,extend} from './phrase.ts'
+const startLookup=enter({text:'The evidence favored the defendant.',index:4})
+const nested=enter({text:'The defendant pleaded not guilty.',index:2},{...startLookup,result:frag,ru:'ответчик',scroll:30})
+const plea={...extend(nested,4),ru:'не признал вину',result:frag}
+assert.equal(range(plea.text,plea.index,plea.last),'pleaded not guilty')
+let cursor=plea
+for(let n=0;n<1000;n++)cursor=enter({text:'He pleaded guilty.',index:2},cursor)
+for(let n=0;n<1000;n++)cursor=cursor.previous
+assert.equal(cursor,plea)
+assert.equal(cursor.ru,'не признал вину')
+assert.equal(cursor.previous.ru,'ответчик')
+assert.equal(cursor.previous.scroll,30)
+assert.equal(cursor.previous.previous,undefined)
+assert.equal(extend(plea,3).result,undefined)
+assert.equal(extend(plea,3).previous,plea.previous)
+console.log('Nested phrases, draft restoration and back navigation passed')

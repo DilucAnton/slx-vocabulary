@@ -18,3 +18,17 @@ export async function lookup(en:string,context:string,signal:AbortSignal):Promis
  if(!['gloss','meaning','example','translation'].every(k=>typeof x?.[k]==='string'&&x[k].trim()&&x[k].length<=650))throw Error('Получен неполный ответ.')
  return x
 }
+
+export type Selection={text:string,index:number}
+export type Level=Selection & {
+ last:number,depth:number,previous?:Level,result?:Fragment,ru?:string,scroll?:number,piecesScroll?:number
+}
+export function enter(selection:Selection,previous?:Level):Level{
+ return {...selection,last:selection.index,depth:(previous?.depth??0)+1,previous}
+}
+export function extend(level:Level,i:number):Level{
+ const {text,index,last,previous}=level
+ const anchor=index===last&&range(text,index,i)?index:i
+ if(anchor===index&&last===i)return level
+ return {text,depth:level.depth,index:anchor,last:i,previous}
+}

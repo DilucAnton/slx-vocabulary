@@ -172,7 +172,7 @@ function App(){
  <div className="panel"><button className="entry" role="switch" aria-checked={ai==='auto'} onClick={()=>selectAi(ai==='auto'?'manual':'auto')}><Info/>Разбор после «Не помню» и «С трудом» <span>{ai==='auto'?'Вкл':'Выкл'}</span></button></div>
  <p>{privacy} Нажмите ⓘ на карточке для ручного разбора.</p>
  <div className="panel"><button className="entry" onClick={()=>S('guide')}><BookOpen/>Как пользоваться SLX</button><button className="entry" onClick={()=>S('install')}><House/>Установка на iPhone</button></div>
- <div className="panel"><div className="version">SLX Vocabulary · 1.3</div><Update/></div><p>{offline?'Готово к работе без интернета':'Офлайн-копия пока не готова'}</p>
+ <div className="panel"><div className="version">SLX Vocabulary · 1.3.1</div><Update/></div><p>{offline?'Готово к работе без интернета':'Офлайн-копия пока не готова'}</p>
  <div className="panel"><button className="entry" onClick={download}><ArrowDownToLine/>Экспорт в JSON</button><button className="entry" onClick={()=>file.current?.click()}><ArrowUpFromLine/>Импорт из JSON</button></div>
  <input hidden ref={file} type="file" accept=".json,application/json" onChange={e=>{const f=e.target.files?.[0];if(f)restore(f);e.target.value=''}}/>
  <p>Слова и история хранятся только в этом приложении на устройстве. Сохраняйте копию в «Файлы» перед переустановкой или очисткой данных.</p>
