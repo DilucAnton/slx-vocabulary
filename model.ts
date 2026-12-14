@@ -128,14 +128,14 @@ export async function reminder(next?:number){
  })
 }
 
-export type AiMode='ask'|'auto'|'manual'
+export type AiMode='auto'|'manual'
 export async function aiMode(next?:AiMode){
  const db=await open()
  return new Promise<AiMode>((resolve,reject)=>{
   const tx=db.transaction('library',next?'readwrite':'readonly'),store=tx.objectStore('library')
   if(next)store.put(next,'ai-mode-v1')
   const r=store.get('ai-mode-v1')
-  tx.oncomplete=()=>{db.close();resolve(r.result==='auto'||r.result==='manual'?r.result:'ask')}
+  tx.oncomplete=()=>{db.close();resolve(r.result==='manual'?'manual':'auto')}
   tx.onabort=()=>{db.close();reject(tx.error)}
  })
 }

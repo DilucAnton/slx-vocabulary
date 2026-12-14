@@ -152,3 +152,15 @@ dialog:has(.lesson){max-height:calc(var(--vh,100dvh) - env(safe-area-inset-top) 
 .entry[role=switch] span{margin-left:auto;color:#aaa}
 .entry[aria-checked=true] span{color:white}
 .lesson .alternate{min-height:48px;border-radius:16px;background:#242427;font-size:16px;font-weight:500}.lesson .alternate:disabled{color:#bbbcc2}.entry[role=switch]{text-align:left}
+.lesson button.term{display:inline;font:inherit;color:inherit;text-align:inherit;letter-spacing:inherit;text-decoration:underline dotted #777780;text-underline-offset:4px;text-decoration-thickness:1px;overflow-wrap:anywhere;line-height:inherit}
+.lesson .term:active{background:#404046}
+.lesson h2 .term{text-decoration:none}
+.lesson .sample .hint{font-size:13px;margin:12px 0 0;color:#ababaf}
+dialog.phrase{max-height:calc(var(--vh,100dvh) - env(safe-area-inset-top) - 12px);background:#18181b;border-top:1px solid #343438}
+.phrase article{gap:14px;line-height:1.38;overflow-wrap:anywhere}
+.phrase h2{font-size:29px}
+.pieces{display:flex;flex-wrap:wrap;gap:6px;max-height:22dvh;overflow:auto}
+.pieces button{font-size:16px;min-width:36px;min-height:40px;padding:6px 10px;background:#28282d;border-radius:11px;max-width:100%;overflow-wrap:anywhere}
+.pieces button[aria-pressed=true]{background:#f2f2f5;color:#111}
+.phrase .sample{background:#242429}
+.inLibrary{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px}

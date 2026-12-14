@@ -76,7 +76,7 @@ import {aiMode} from './model.ts'
 import {explain} from './context.ts'
 import worker from './worker/context.mjs'
 const lesson={meaning:'смысл',example:'An example',translation:'пример',memory:'образ',contrast:'сравнение'}
-assert.equal(await aiMode(),'ask')
+assert.equal(await aiMode(),'auto')
 await aiMode('auto')
 const cached={...d,words:[{...fail,lesson},x]}
 await storage(validate(JSON.parse(JSON.stringify(cached))))
@@ -100,7 +100,7 @@ await assert.rejects(askWord(),/Лимит/)
 globalThis.fetch=real
 console.log('AI consent, privacy, backup, undo, origin and quota passed')
 import {another,showAfterGrade} from './context.ts'
-for(const mode of ['auto','ask','manual']){
+for(const mode of ['auto','manual']){
  assert.deepEqual([0,1,2].map(g=>showAfterGrade(g,mode)),[mode!=='manual',mode!=='manual',false])
 }
 const variant={...lesson,meaning:'новый смысл',example:'A different example',memory:'другой образ'}
@@ -117,3 +117,24 @@ await assert.rejects(generate(),/Лимит/)
 assert.deepEqual((await storage()).words[0].lesson,lesson)
 globalThis.fetch=real
 console.log('Hard and missed grades, manual mode, alternative and fallback passed')
+import {tokens,range,lookup} from './phrase.ts'
+const sentence="The company's appreciation was evident after the new product launch."
+assert.equal(tokens(sentence)[1].label,"company's")
+assert.equal(range(sentence,4,3),'was evident')
+assert.equal(range(sentence,3,4),'was evident')
+assert.equal(range('take on',0,1),'take on')
+assert.equal(range('one, two',0,1),'')
+assert.equal(range('buy-in',0,0),'buy-in')
+assert.equal(await aiMode(),'manual')
+const frag={gloss:'было заметно',meaning:'Прошедшее время',example:'His anger was evident.',translation:'Его гнев был заметен.'}
+globalThis.fetch=async (url,options)=>{
+ assert.deepEqual(JSON.parse(options.body),{en:'was evident',context:sentence})
+ return worker.fetch(new Request(url,{...options,headers:{...options.headers,Origin:'https://dilucanton.github.io','Content-Length':String(Buffer.byteLength(options.body))}}),{AI:{run:async()=>({response:JSON.stringify(frag)})}})
+}
+assert.deepEqual(await lookup('was evident',sentence,new AbortController().signal),frag)
+const assetWord={en:'appreciation',ru:'рост стоимости'}
+const house=await another(assetWord,new AbortController().signal)
+assert.match(house.example,/was evident/)
+assert.notEqual((await another({...assetWord,lesson:house},new AbortController().signal)).example,house.example)
+globalThis.fetch=real
+console.log('Selection, context, translation, automatic defaults and manual preference passed')

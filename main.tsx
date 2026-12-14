@@ -28,7 +28,7 @@ function App(){
  const [last,remember]=useState<{word:Word,session:string[]|null,answer:string}|null>(null)
  const [backup,setBackup]=useState(Infinity)
  const {words,history}=data
- const [ai,setAi]=useState<AiMode>('ask'),[target,setTarget]=useState({id:'',miss:false})
+ const [ai,setAi]=useState<AiMode>('manual'),[target,setTarget]=useState({id:'',miss:false})
  const focus=sheet==='lesson'?words.find(x=>x.id===target.id):undefined
  function selectAi(value:AiMode){setAi(value);void aiMode(value).catch(()=>alert('Не удалось сохранить выбор для следующего запуска.'))}
  function showLesson(id:string,miss=false){setTarget({id,miss});S('lesson')}
@@ -56,7 +56,7 @@ function App(){
  function form(x?:Word){E(x);B(false);err('');S('edit');if(!dlg.current?.open)dlg.current?.showModal();setTimeout(()=>dlg.current?.querySelector('input')?.focus(),20)}
  useEffect(()=>{
  reminder().then(setBackup).catch(()=>{})
- Promise.all([storage(),tourSeen().catch(()=>true),aiMode().catch(()=>"ask" as const)]).then(([d,seen,pref])=>{setAi(pref);set(d);choose(d.words);readySet(true);if(!seen)S('guide')}).catch(()=>alert('Не удалось открыть хранилище. Проверьте доступ к данным сайта и обновите страницу.'))
+ Promise.all([storage(),tourSeen().catch(()=>true),aiMode().catch(()=>"manual" as const)]).then(([d,seen,pref])=>{setAi(pref);set(d);choose(d.words);readySet(true);if(!seen)S('guide')}).catch(()=>alert('Не удалось открыть хранилище. Проверьте доступ к данным сайта и обновите страницу.'))
  if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>off(true)).catch(()=>off(false))
  const tick=setInterval(()=>N(Date.now()),15000)
  function resize(){document.documentElement.style.setProperty('--vh',(visualViewport?.height||innerHeight)+'px')}
@@ -163,12 +163,16 @@ function App(){
  {toast&&<aside>{toast}</aside>}
  <dialog ref={dlg} onCancel={close} onClick={e=>{if(e.target===dlg.current)close()}}>
  <article>{sheet==='guide'||sheet==='install'?<Guide hasWords={!!words.length} installOnly={sheet==='install'} exit={()=>sheet==='install'?S('settings'):close()} finish={async()=>{await close();go(0);if(!words.length)form()}}/>:<><header><b>{focus?'Разбор слова':sheet==='settings'?'Данные и настройки':edit?'Редактирование':'Добавить слово'}</b><button className="round" onClick={close} aria-label="Закрыть"><X size={20}/></button></header>
- {focus?<LessonView word={focus} miss={target.miss} close={close} mode={ai} select={selectAi}
+ {focus?<LessonView word={focus} miss={target.miss} close={close} words={words} add={async(en,ru,example)=>{
+  if(words.some(x=>norm(x.en)===norm(en)))return false
+  const made=make({en,ru,example,book:'',note:''})
+  return save({...data,words:[...words,made]},()=>{})
+ }}
  save={lesson=>save({...data,words:words.map(x=>x===focus?{...x,lesson}:x)},()=>{})}/>:sheet==='settings'?<>
  <div className="panel"><button className="entry" role="switch" aria-checked={ai==='auto'} onClick={()=>selectAi(ai==='auto'?'manual':'auto')}><Info/>Разбор после «Не помню» и «С трудом» <span>{ai==='auto'?'Вкл':'Выкл'}</span></button></div>
  <p>{privacy} Нажмите ⓘ на карточке для ручного разбора.</p>
  <div className="panel"><button className="entry" onClick={()=>S('guide')}><BookOpen/>Как пользоваться SLX</button><button className="entry" onClick={()=>S('install')}><House/>Установка на iPhone</button></div>
- <div className="panel"><div className="version">SLX Vocabulary · 1.2.1</div><Update/></div><p>{offline?'Готово к работе без интернета':'Офлайн-копия пока не готова'}</p>
+ <div className="panel"><div className="version">SLX Vocabulary · 1.3</div><Update/></div><p>{offline?'Готово к работе без интернета':'Офлайн-копия пока не готова'}</p>
  <div className="panel"><button className="entry" onClick={download}><ArrowDownToLine/>Экспорт в JSON</button><button className="entry" onClick={()=>file.current?.click()}><ArrowUpFromLine/>Импорт из JSON</button></div>
  <input hidden ref={file} type="file" accept=".json,application/json" onChange={e=>{const f=e.target.files?.[0];if(f)restore(f);e.target.value=''}}/>
  <p>Слова и история хранятся только в этом приложении на устройстве. Сохраняйте копию в «Файлы» перед переустановкой или очисткой данных.</p>

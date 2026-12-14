@@ -1,18 +1,20 @@
 import {useEffect,useState} from 'react'
 import {another,type Lesson} from './context.ts'
-import type {Word,AiMode} from './model.ts'
+import {Interactive,Phrase,type LibraryProps} from './Phrase'
+import type {Word} from './model.ts'
 
-export const privacy='Для нового разбора Cloudflare Workers AI получит слово и перевод с этой карточки. Заметки, примеры и история останутся на устройстве.'
-type Props={word:Word,mode:AiMode,miss:boolean,select:(m:AiMode)=>void,save:(l:Lesson)=>Promise<boolean>,close:()=>void}
-export function LessonView({word,mode,miss,select,save,close}:Props){
+export const privacy='Для разбора Cloudflare Workers AI получает слово и перевод. При нажатии на английский текст отправляется выбранный фрагмент и блок разбора с ним. Личные заметки и история остаются на устройстве.'
+type Props=LibraryProps&{word:Word,miss:boolean,save:(l:Lesson)=>Promise<boolean>,close:()=>void}
+export function LessonView({word,words,miss,add,save,close}:Props){
  const [attempt,retry]=useState(0),[error,setError]=useState('')
  const lesson=word.lesson
  const [refresh,setRefresh]=useState(false)
- const ask=mode==='ask'&&(!lesson||refresh)
- const loading=(!lesson||refresh)&&!ask&&!error
+ const [selection,pick]=useState<{text:string,index:number}>()
+ const rich=(text:string)=>loading?text:<Interactive text={text} pick={pick}/>
+ const loading=(!lesson||refresh)&&!error
  function request(){setError('');setRefresh(!!lesson);retry(n=>n+1)}
  useEffect(()=>{
-  if((lesson&&!refresh)||ask)return
+  if((lesson&&!refresh))return
   const controller=new AbortController()
   let active=true
   const timer=setTimeout(()=>controller.abort(),30000)
@@ -25,20 +27,18 @@ export function LessonView({word,mode,miss,select,save,close}:Props){
    if(active)setError(!navigator.onLine?'Для нового разбора нужен интернет.':e instanceof TypeError||controller.signal.aborted?'Нет ответа. Проверьте соединение.':e.message)
   }).finally(()=>{clearTimeout(timer);if(active)setRefresh(false)})
   return ()=>{active=false;clearTimeout(timer);controller.abort()}
- },[attempt,ask,word.id])
+ },[attempt,word.id])
  return <div className="lesson">
-  <div><h2 lang="en">{word.en}</h2><p>{word.ru}</p></div>
-  {lesson&&!ask?<><div>{lesson.meaning}</div>
-   <div className="sample"><div lang="en">{lesson.example}</div><p>{lesson.translation}</p></div>
-   <div><small>Оттенок смысла</small>{lesson.contrast}</div>
-   <div><small>Как запомнить</small>{lesson.memory}</div>
+  <div><h2 lang="en">{rich(word.en)}</h2><p>{rich(word.ru)}</p></div>
+  {lesson?<><div>{rich(lesson.meaning)}</div>
+   <div className="sample"><div lang="en">{rich(lesson.example)}</div><p>{rich(lesson.translation)}</p><small className="hint">Нажмите на английское слово для перевода</small></div>
+   <div><small>Как употреблять</small>{rich(lesson.contrast)}</div>
+   <div><small>Для запоминания</small>{rich(lesson.memory)}</div>
    <small>Разбор ИИ может содержать ошибки</small>
    {error&&<p role="alert">{error}</p>}
    <button className="alternate" disabled={loading} onClick={request}>{loading?'Ищу другой пример…':'Объяснить иначе'}</button>
-  </>:ask?<><p>{privacy} Готовые разборы сохраняются и доступны офлайн.</p>
-   <button className="primary" onClick={()=>select('auto')}>После «Не помню» и «С трудом»</button>
-   <button onClick={()=>{select('manual');if(miss&&!refresh)close()}}>{miss?'Только по кнопке ⓘ':'Разобрать сейчас и далее по кнопке ⓘ'}</button>
   </>:error?<><p role="alert">{error}</p><button onClick={request}>Попробовать снова</button></>:<p role="status">Подбираю пример и объяснение…</p>}
-  {!ask&&<footer><button className="primary" onClick={close}>{miss?'Продолжить':'К карточке'}</button></footer>}
+  <footer><button className="primary" onClick={close}>{miss?'Продолжить':'К карточке'}</button></footer>
+  {selection&&<Phrase words={words} add={add} selection={selection} back={()=>pick(undefined)}/>}
  </div>
 }
